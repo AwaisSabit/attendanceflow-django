@@ -9,6 +9,7 @@ from .forms import MarkAttendanceForm
 from .models import AttendanceRecord
 from .rules import mark_check_in, mark_check_out
 from .selfie import decode_selfie
+from .services import monthly_summary, record_for_day
 
 
 def home(request):
@@ -17,7 +18,15 @@ def home(request):
 
 @login_required
 def dashboard(request):
-    return render(request, "attendance/dashboard.html", {})
+    today = timezone.localdate()
+    record = record_for_day(request.user, today)
+    summary = monthly_summary(request.user, today.year, today.month)
+    history = AttendanceRecord.objects.filter(employee=request.user).order_by("-date")[:30]
+    return render(
+        request,
+        "attendance/dashboard.html",
+        {"record": record, "summary": summary, "history": history, "today": today},
+    )
 
 
 @login_required

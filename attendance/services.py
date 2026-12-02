@@ -41,6 +41,43 @@ def daily_summary(date):
     }
 
 
+def monthly_summary(user, year, month):
+    """One employee's month: present / late / absent days and total hours.
+
+    Absent counts working days (Monday–Friday) in the month so far that have
+    no completed record. Leave and holidays are excluded once those exist.
+    """
+    import calendar
+    from datetime import date
+
+    today = timezone.localdate()
+    records = AttendanceRecord.objects.filter(
+        employee=user, date__year=year, date__month=month
+    )
+    present = records.filter(check_in__isnull=False, check_out__isnull=False).count()
+    late = records.filter(is_late=True).count()
+    checked_in = records.filter(check_in__isnull=False, check_out__isnull=True).count()
+    total_hours = sum(r.working_hours or 0 for r in records)
+
+    last_day = calendar.monthrange(year, month)[1]
+    end_day = min(last_day, today.day) if (year, month) == (today.year, today.month) else last_day
+    working_days = sum(
+        1
+        for day in range(1, end_day + 1)
+        if date(year, month, day).weekday() < 5
+    )
+    absent = max(working_days - present - checked_in, 0)
+    return {
+        "year": year,
+        "month": month,
+        "present": present,
+        "late": late,
+        "checked_in": checked_in,
+        "absent": absent,
+        "total_hours": round(total_hours, 2),
+    }
+
+
 
 def _parse_hhmm(value):
     hours, minutes = value.split(":")
