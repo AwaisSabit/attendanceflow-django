@@ -1,0 +1,23 @@
+{# Asks the browser for GPS location and fills the hidden fields. #}
+<div class="alert alert-info" id="location-status">Getting your location…</div>
+<script>
+(function () {
+  var status = document.getElementById('location-status');
+  var latField = document.getElementById('id_latitude');
+  var lonField = document.getElementById('id_longitude');
+  if (!navigator.geolocation) {
+    status.textContent = 'Your browser does not support location. Attendance needs GPS.';
+    status.className = 'alert alert-danger';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    latField.value = pos.coords.latitude;
+    lonField.value = pos.coords.longitude;
+    status.textContent = 'Location found. You can mark attendance now.';
+    status.className = 'alert alert-success';
+  }, function (err) {
+    status.textContent = 'Location is needed to mark attendance. Please allow location access and reload.';
+    status.className = 'alert alert-danger';
+  }, {enableHighAccuracy: true, timeout: 10000});
+})();
+</script>
