@@ -9,7 +9,7 @@
 from django.utils import timezone
 
 from .models import AttendanceRecord
-from .services import is_early_leave, is_late
+from .services import get_today_record, is_early_leave, is_late
 
 
 def today_record(user):
@@ -40,9 +40,7 @@ def mark_check_in(user, latitude, longitude, selfie_file):
     if not ok:
         raise ValueError(reason)
     now = timezone.now()
-    record = today_record(user) or AttendanceRecord(
-        employee=user, date=timezone.localdate()
-    )
+    record = get_today_record(user)
     record.check_in = now
     record.check_in_latitude = latitude
     record.check_in_longitude = longitude

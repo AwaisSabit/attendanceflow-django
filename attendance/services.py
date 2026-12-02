@@ -2,7 +2,44 @@
 from datetime import datetime, time
 
 from django.conf import settings
+from django.db import IntegrityError
 from django.utils import timezone
+
+from .models import AttendanceRecord
+
+
+def get_today_record(user):
+    """Today's record for an employee, creating it if it does not exist.
+
+    The (employee, date) unique constraint is the duplicate guard: even if
+    two requests race, only one row can exist for the day.
+    """
+    today = timezone.localdate()
+    try:
+        record, _created = AttendanceRecord.objects.get_or_create(
+            employee=user, date=today
+        )
+    except IntegrityError:
+        record = AttendanceRecord.objects.get(employee=user, date=today)
+    return record
+
+
+def record_for_day(user, date):
+    return AttendanceRecord.objects.filter(employee=user, date=date).first()
+
+
+def daily_summary(date):
+    """Counts for one day: present, late, checked-in, and total records."""
+    records = AttendanceRecord.objects.filter(date=date)
+    return {
+        "date": date,
+        "total": records.count(),
+        "present": records.filter(check_in__isnull=False, check_out__isnull=False).count(),
+        "checked_in": records.filter(check_in__isnull=False, check_out__isnull=True).count(),
+        "late": records.filter(is_late=True).count(),
+        "early_leave": records.filter(early_leave=True).count(),
+    }
+
 
 
 def _parse_hhmm(value):
