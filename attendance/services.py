@@ -78,6 +78,27 @@ def monthly_summary(user, year, month):
     }
 
 
+def monthly_summary_all(year, month):
+    """Whole-company monthly totals."""
+    from django.contrib.auth.models import User
+
+    employees = User.objects.filter(is_active=True, is_staff=False)
+    total_present = total_late = total_hours = 0
+    for employee in employees:
+        summary = monthly_summary(employee, year, month)
+        total_present += summary["present"]
+        total_late += summary["late"]
+        total_hours += summary["total_hours"]
+    return {
+        "year": year,
+        "month": month,
+        "employees": employees.count(),
+        "present": total_present,
+        "late": total_late,
+        "total_hours": round(total_hours, 2),
+    }
+
+
 
 def _parse_hhmm(value):
     hours, minutes = value.split(":")

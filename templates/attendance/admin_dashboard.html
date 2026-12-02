@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Admin dashboard — {{ today }}</h2>
+<div class="row mb-4">
+  <div class="col"><div class="card p-3"><strong>{{ in_today|length }}</strong><br>Currently in</div></div>
+  <div class="col"><div class="card p-3"><strong>{{ out_today|length }}</strong><br>Checked out</div></div>
+  <div class="col"><div class="card p-3"><strong>{{ late_today|length }}</strong><br>Late today</div></div>
+  <div class="col"><div class="card p-3"><strong>{{ absent|length }}</strong><br>Absent today</div></div>
+</div>
+<p class="text-muted">This month: {{ summary.present }} present days, {{ summary.late }} late, {{ summary.total_hours }} total hours across {{ summary.employees }} employees.</p>
+
+<h4>In the office now</h4>
+<table class="table table-striped">
+  <thead><tr><th>Employee</th><th>Check in</th><th>Late</th><th></th></tr></thead>
+  <tbody>
+  {% for r in in_today %}
+    <tr><td>{{ r.employee.get_full_name|default:r.employee.username }}</td><td>{{ r.check_in|time:"H:i" }}</td><td>{% if r.is_late %}Yes{% else %}No{% endif %}</td><td><a href="{% url 'attendance:admin_employee' r.employee.id %}">Detail</a></td></tr>
+  {% empty %}<tr><td colspan="4">Nobody is checked in right now.</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+<h4>Checked out</h4>
+<table class="table table-striped">
+  <thead><tr><th>Employee</th><th>Check in</th><th>Check out</th><th>Hours</th><th></th></tr></thead>
+  <tbody>
+  {% for r in out_today %}
+    <tr><td>{{ r.employee.get_full_name|default:r.employee.username }}</td><td>{{ r.check_in|time:"H:i" }}</td><td>{{ r.check_out|time:"H:i" }}</td><td>{{ r.working_hours }}</td><td><a href="{% url 'attendance:admin_employee' r.employee.id %}">Detail</a></td></tr>
+  {% empty %}<tr><td colspan="5">Nobody has checked out yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+<h4>Absent today</h4>
+<ul>
+  {% for user in absent %}<li>{{ user.get_full_name|default:user.username }}</li>{% empty %}<li>Nobody absent.</li>{% endfor %}
+</ul>
+{% endblock %}

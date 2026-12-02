@@ -1,6 +1,8 @@
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
+from django.contrib.auth.models import User
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from .checks import validate_location, validate_wifi
@@ -9,7 +11,7 @@ from .forms import MarkAttendanceForm
 from .models import AttendanceRecord
 from .rules import mark_check_in, mark_check_out
 from .selfie import decode_selfie
-from .services import monthly_summary, record_for_day
+from .services import monthly_summary, monthly_summary_all, record_for_day
 
 
 def home(request):
@@ -88,3 +90,44 @@ def mark_attendance(request):
 
     form = MarkAttendanceForm(initial={"action": "check_in"})
     return render(request, "attendance/mark.html", {"form": form, "record": record})
+
+
+@staff_member_required
+def admin_dashboard(request):
+    """Who is in, who is late, and who is absent today."""
+    today = timezone.localdate()
+    records = AttendanceRecord.objects.filter(date=today).select_related("employee")
+    in_today = records.filter(check_in__isnull=False, check_out__isnull=True)
+    out_today = records.filter(check_out__isnull=False)
+    late_today = records.filter(is_late=True)
+    checked_in_ids = set(records.values_list("employee_id", flat=True))
+    absent = User.objects.filter(is_active=True, is_staff=False).exclude(id__in=checked_in_ids)
+    summary = monthly_summary_all(today.year, today.month)
+    return render(
+        request,
+        "attendance/admin_dashboard.html",
+        {
+            "today": today,
+            "in_today": in_today,
+            "out_today": out_today,
+            "late_today": late_today,
+            "absent": absent,
+            "summary": summary,
+        },
+    )
+
+
+@staff_member_required
+def admin_employee_detail(request, user_id):
+    """One employee: profile photo next to today's selfie for eyeballing."""
+    employee = get_object_or_404(User, id=user_id)
+    today = timezone.localdate()
+    record = record_for_day(employee, today)
+    history = AttendanceRecord.objects.filter(employee=employee).order_by("-date")[:30]
+    summary = monthly_summary(employee, today.year, today.month)
+    return render(
+        request,
+        "attendance/admin_employee_detail.html",
+        {"employee": employee, "record": record, "history": history, "summary": summary, "today": today},
+    )
+
