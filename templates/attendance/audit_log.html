@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Audit log</h2>
+<p class="text-muted">Every mark attempt — successes and denials — newest first.</p>
+<table class="table table-striped">
+  <thead><tr><th>Time</th><th>Employee</th><th>Action</th><th>Result</th><th>Reason</th><th>IP</th><th>Location</th></tr></thead>
+  <tbody>
+  {% for a in attempts %}
+    <tr>
+      <td>{{ a.attempted_at|date:"Y-m-d H:i" }}</td>
+      <td>{{ a.employee.get_full_name|default:a.employee.username }}</td>
+      <td>{{ a.get_action_display }}</td>
+      <td>{% if a.success %}<span class="badge bg-success">Success</span>{% else %}<span class="badge bg-danger">Denied</span>{% endif %}</td>
+      <td>{{ a.reason|default:"—" }}</td>
+      <td>{{ a.client_ip|default:"—" }}</td>
+      <td>{% if a.latitude %}{{ a.latitude }}, {{ a.longitude }}{% else %}—{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7">No attempts yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

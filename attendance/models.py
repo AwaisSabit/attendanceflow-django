@@ -128,3 +128,25 @@ class Holiday(models.Model):
 
     def __str__(self):
         return f"{self.date} — {self.name}"
+
+
+class AttendanceAttempt(models.Model):
+    """Audit log: every mark attempt, success or denial."""
+
+    employee = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="attendance_attempts"
+    )
+    action = models.CharField(max_length=10, choices=(("check_in", "Check in"), ("check_out", "Check out")))
+    attempted_at = models.DateTimeField(auto_now_add=True)
+    success = models.BooleanField(default=False)
+    reason = models.CharField(max_length=200, blank=True)
+    client_ip = models.GenericIPAddressField(null=True, blank=True)
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-attempted_at"]
+
+    def __str__(self):
+        outcome = "ok" if self.success else f"denied: {self.reason}"
+        return f"{self.employee.username} {self.action} at {self.attempted_at:%Y-%m-%d %H:%M} — {outcome}"

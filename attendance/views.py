@@ -7,10 +7,10 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from .checks import validate_location, validate_wifi
+from .checks import client_ip, validate_location, validate_wifi
 from .face import validate_selfie_face
 from .forms import LeaveRequestForm, MarkAttendanceForm
-from .models import AttendanceRecord, LeaveRequest
+from .models import AttendanceAttempt, AttendanceRecord, LeaveRequest
 from .rules import mark_check_in, mark_check_out
 from .selfie import decode_selfie
 from .services import monthly_report, monthly_summary, monthly_summary_all, record_for_day
@@ -33,6 +33,20 @@ def dashboard(request):
     )
 
 
+
+def log_attempt(request, action, success, reason="", latitude=None, longitude=None):
+    """Write one audit-log row for a mark attempt."""
+    AttendanceAttempt.objects.create(
+        employee=request.user,
+        action=action or "check_in",
+        success=success,
+        reason=reason,
+        client_ip=client_ip(request) or None,
+        latitude=latitude,
+        longitude=longitude,
+    )
+
+
 @login_required
 def mark_attendance(request):
     """Mark check-in or check-out. WiFi gate first, then geofence, then selfie."""
@@ -42,11 +56,14 @@ def mark_attendance(request):
     if request.method == "POST":
         form = MarkAttendanceForm(request.POST)
         if not form.is_valid():
+            log_attempt(request, request.POST.get("action"), False, "form not valid")
             messages.error(request, "Please allow location access and take a selfie first.")
             return render(request, "attendance/mark.html", {"form": form, "record": record})
 
         wifi_ok, wifi_reason = validate_wifi(request)
         if not wifi_ok:
+            log_attempt(request, form.cleaned_data["action"], False, wifi_reason,
+                        form.cleaned_data["latitude"], form.cleaned_data["longitude"])
             messages.error(request, f"Attendance denied: {wifi_reason}.")
             return render(request, "attendance/mark.html", {"form": form, "record": record})
 
@@ -54,16 +71,21 @@ def mark_attendance(request):
             form.cleaned_data["latitude"], form.cleaned_data["longitude"]
         )
         if not loc_ok:
+            log_attempt(request, form.cleaned_data["action"], False, loc_reason,
+                        form.cleaned_data["latitude"], form.cleaned_data["longitude"])
             messages.error(request, f"Attendance denied: {loc_reason}.")
             return render(request, "attendance/mark.html", {"form": form, "record": record})
 
         selfie_file = decode_selfie(form.cleaned_data["selfie"])
         if selfie_file is None:
+            log_attempt(request, form.cleaned_data["action"], False, "no selfie captured")
             messages.error(request, "Attendance denied: no selfie was captured.")
             return render(request, "attendance/mark.html", {"form": form, "record": record})
 
         face_ok, face_reason = validate_selfie_face(selfie_file)
         if not face_ok:
+            log_attempt(request, form.cleaned_data["action"], False, face_reason,
+                        form.cleaned_data["latitude"], form.cleaned_data["longitude"])
             messages.error(request, f"Attendance denied: {face_reason}.")
             return render(request, "attendance/mark.html", {"form": form, "record": record})
 
@@ -87,7 +109,10 @@ def mark_attendance(request):
                     + (" — marked as early leave." if record.early_leave else "."),
                 )
         except ValueError as exc:
+            log_attempt(request, action, False, str(exc), lat, lon)
             messages.error(request, str(exc))
+            return redirect("attendance:dashboard")
+        log_attempt(request, action, True, "", lat, lon)
         return redirect("attendance:dashboard")
 
     form = MarkAttendanceForm(initial={"action": "check_in"})
@@ -309,3 +334,10 @@ def manage_holidays(request):
     return render(
         request, "attendance/manage_holidays.html", {"form": form, "holidays": holidays}
     )
+
+
+@staff_member_required
+def audit_log(request):
+    """Every mark attempt, newest first, with denials and reasons."""
+    attempts = AttendanceAttempt.objects.select_related("employee").order_by("-attempted_at")[:200]
+    return render(request, "attendance/audit_log.html", {"attempts": attempts})
