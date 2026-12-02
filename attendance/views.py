@@ -4,6 +4,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from .checks import validate_location, validate_wifi
+from .face import validate_selfie_face
 from .forms import MarkAttendanceForm
 from .models import AttendanceRecord
 from .selfie import decode_selfie
@@ -46,6 +47,11 @@ def mark_attendance(request):
         selfie_file = decode_selfie(form.cleaned_data["selfie"])
         if selfie_file is None:
             messages.error(request, "Attendance denied: no selfie was captured.")
+            return render(request, "attendance/mark.html", {"form": form, "record": record})
+
+        face_ok, face_reason = validate_selfie_face(selfie_file)
+        if not face_ok:
+            messages.error(request, f"Attendance denied: {face_reason}.")
             return render(request, "attendance/mark.html", {"form": form, "record": record})
 
         action = form.cleaned_data["action"]
