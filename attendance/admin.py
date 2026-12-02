@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AttendanceRecord, LeaveRequest
+from .models import AttendanceRecord, Holiday, LeaveRequest
 
 
 @admin.register(AttendanceRecord)
@@ -16,3 +16,9 @@ class LeaveRequestAdmin(admin.ModelAdmin):
     list_display = ("employee", "start_date", "end_date", "status", "created_at")
     list_filter = ("status",)
     search_fields = ("employee__username",)
+
+
+@admin.register(Holiday)
+class HolidayAdmin(admin.ModelAdmin):
+    list_display = ("date", "name")
+    date_hierarchy = "date"

@@ -3,6 +3,8 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
+from datetime import timedelta
+
 from django.utils import timezone
 
 from .checks import validate_location, validate_wifi
@@ -229,3 +231,81 @@ def decide_leave(request, leave_id):
         leave.save()
         messages.success(request, f"Leave request {decision}.")
     return redirect("attendance:admin_leave")
+
+
+@login_required
+def office_calendar(request):
+    """Month calendar: holidays, your leave, and your present days."""
+    import calendar
+    from datetime import date
+
+    from .models import Holiday
+
+    today = timezone.localdate()
+    try:
+        year = int(request.GET.get("year", today.year))
+        month = int(request.GET.get("month", today.month))
+    except ValueError:
+        year, month = today.year, today.month
+    if not 1 <= month <= 12:
+        month = today.month
+    cal = calendar.Calendar()
+    holidays = {h.date: h.name for h in Holiday.objects.filter(date__year=year, date__month=month)}
+    leaves = LeaveRequest.objects.filter(
+        employee=request.user, status=LeaveRequest.STATUS_APPROVED
+    )
+    leave_dates = set()
+    for leave in leaves:
+        day = leave.start_date
+        while day <= leave.end_date:
+            leave_dates.add(day)
+            day += timedelta(days=1)
+    present_dates = set(
+        AttendanceRecord.objects.filter(
+            employee=request.user, date__year=year, date__month=month,
+            check_in__isnull=False,
+        ).values_list("date", flat=True)
+    )
+    weeks = []
+    for week in cal.monthdayscalendar(year, month):
+        cells = []
+        for day in week:
+            if day == 0:
+                cells.append({"day": 0})
+                continue
+            d = date(year, month, day)
+            if d in holidays:
+                status, label = "holiday", holidays[d]
+            elif d in leave_dates:
+                status, label = "leave", "Leave"
+            elif d in present_dates:
+                status, label = "present", "Present"
+            else:
+                status, label = "", ""
+            cells.append({"day": day, "date": d, "status": status, "label": label})
+        weeks.append(cells)
+    return render(
+        request,
+        "attendance/calendar.html",
+        {"year": year, "month": month, "weeks": weeks, "today": today},
+    )
+
+
+@staff_member_required
+def manage_holidays(request):
+    """Admin page for holidays: list them and add new ones."""
+    from .forms import HolidayForm
+    from .models import Holiday
+
+    if request.method == "POST":
+        form = HolidayForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Holiday added.")
+            return redirect("attendance:manage_holidays")
+    else:
+        form = HolidayForm()
+    holidays = Holiday.objects.order_by("date")
+    return render(
+        request, "attendance/manage_holidays.html", {"form": form, "holidays": holidays}
+    )

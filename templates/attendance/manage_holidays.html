@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Manage holidays</h2>
+<form method="post" class="row g-2 mb-4">{% csrf_token %}{{ form.as_p }}<div><button class="btn btn-primary" type="submit">Add holiday</button></div></form>
+<table class="table table-striped">
+  <thead><tr><th>Date</th><th>Name</th></tr></thead>
+  <tbody>
+  {% for h in holidays %}<tr><td>{{ h.date }}</td><td>{{ h.name }}</td></tr>
+  {% empty %}<tr><td colspan="2">No holidays yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

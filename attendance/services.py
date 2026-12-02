@@ -5,7 +5,7 @@ from django.conf import settings
 from django.db import IntegrityError
 from django.utils import timezone
 
-from .models import AttendanceRecord, LeaveRequest
+from .models import AttendanceRecord, Holiday, LeaveRequest
 
 
 def get_today_record(user):
@@ -66,6 +66,12 @@ def monthly_summary(user, year, month):
         for day in range(1, end_day + 1)
         if date(year, month, day).weekday() < 5
     )
+    holiday_days = sum(
+        1
+        for day in range(1, end_day + 1)
+        if date(year, month, day).weekday() < 5
+        and Holiday.objects.filter(date=date(year, month, day)).exists()
+    )
     leave_days = 0
     for leave in LeaveRequest.objects.filter(
         employee=user, status=LeaveRequest.STATUS_APPROVED
@@ -74,7 +80,7 @@ def monthly_summary(user, year, month):
             d = date(year, month, day)
             if d.weekday() < 5 and leave.covers(d):
                 leave_days += 1
-    absent = max(working_days - present - checked_in - leave_days, 0)
+    absent = max(working_days - present - checked_in - leave_days - holiday_days, 0)
     return {
         "year": year,
         "month": month,
@@ -83,6 +89,7 @@ def monthly_summary(user, year, month):
         "checked_in": checked_in,
         "absent": absent,
         "leave_days": leave_days,
+        "holiday_days": holiday_days,
         "total_hours": round(total_hours, 2),
     }
 

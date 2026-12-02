@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import LeaveRequest
+from .models import Holiday, LeaveRequest
 
 
 class LeaveRequestForm(forms.ModelForm):
@@ -28,3 +28,10 @@ class MarkAttendanceForm(forms.Form):
     latitude = forms.FloatField(widget=forms.HiddenInput())
     longitude = forms.FloatField(widget=forms.HiddenInput())
     selfie = forms.CharField(widget=forms.HiddenInput(), help_text="Data URL from the camera")
+
+
+class HolidayForm(forms.ModelForm):
+    class Meta:
+        model = Holiday
+        fields = ("date", "name")
+        widgets = {"date": forms.DateInput(attrs={"type": "date"})}

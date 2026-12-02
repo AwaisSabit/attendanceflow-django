@@ -15,4 +15,6 @@ urlpatterns = [
     path("leave/mine/", views.my_leave, name="my_leave"),
     path("leave/admin/", views.admin_leave_list, name="admin_leave"),
     path("leave/admin/<int:leave_id>/decide/", views.decide_leave, name="decide_leave"),
+    path("calendar/", views.office_calendar, name="calendar"),
+    path("holidays/", views.manage_holidays, name="manage_holidays"),
 ]

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Office calendar — {{ month }}/{{ year }}</h2>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-auto"><input type="number" name="year" value="{{ year }}" class="form-control" min="2020" max="2100"></div>
+  <div class="col-auto"><input type="number" name="month" value="{{ month }}" class="form-control" min="1" max="12"></div>
+  <div class="col-auto"><button class="btn btn-primary" type="submit">Show</button></div>
+</form>
+<table class="table table-bordered text-center">
+  <thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead>
+  <tbody>
+  {% for week in weeks %}
+    <tr>
+    {% for cell in week %}
+      <td class="{% if cell.status == 'holiday' %}bg-warning{% elif cell.status == 'leave' %}bg-info{% elif cell.status == 'present' %}bg-success text-white{% endif %}">
+        {% if cell.day %}<strong>{{ cell.day }}</strong>{% if cell.label %}<br><small>{{ cell.label }}</small>{% endif %}{% endif %}
+      </td>
+    {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p><span class="badge bg-success">Present</span> <span class="badge bg-info text-dark">Leave</span> <span class="badge bg-warning text-dark">Holiday</span></p>
+{% endblock %}

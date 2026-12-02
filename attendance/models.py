@@ -115,3 +115,16 @@ class LeaveRequest(models.Model):
     def covers(self, date):
         return self.start_date <= date <= self.end_date
 
+
+
+class Holiday(models.Model):
+    """An office holiday, managed by the admin. Holidays are not absent days."""
+
+    date = models.DateField(unique=True)
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        ordering = ["date"]
+
+    def __str__(self):
+        return f"{self.date} — {self.name}"
