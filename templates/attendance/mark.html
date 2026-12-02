@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Mark attendance — AttendFlow{% endblock %}
+{% block content %}
+<h2>Mark attendance</h2>
+<p class="text-muted">You must be on the company WiFi and inside the office area. Take a live selfie with your camera — file uploads are not accepted.</p>
+
+{% include "attendance/_location.html" %}
+
+<div class="row">
+  <div class="col-md-6">
+    <video id="camera" autoplay playsinline class="w-100 border rounded" style="max-height: 360px; background: #000;"></video>
+    <canvas id="snapshot" class="d-none"></canvas>
+    <div class="mt-2">
+      <button type="button" class="btn btn-secondary" id="start-camera">Start camera</button>
+      <button type="button" class="btn btn-info" id="take-photo" disabled>Take photo</button>
+    </div>
+    <img id="preview" class="img-fluid mt-2 border rounded d-none" alt="Your selfie preview">
+  </div>
+  <div class="col-md-6">
+    <form method="post" id="mark-form">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="btn-group" role="group">
+        <button type="submit" class="btn btn-success" data-action="check_in">Check in</button>
+        <button type="submit" class="btn btn-warning" data-action="check_out">Check out</button>
+      </div>
+    </form>
+    <p class="text-muted mt-3">Check-in is open from the start of office hours. One check-in and one check-out per day.</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var video = document.getElementById('camera');
+  var canvas = document.getElementById('snapshot');
+  var preview = document.getElementById('preview');
+  var selfieField = document.getElementById('id_selfie');
+  var actionField = document.getElementById('id_action');
+  var takeBtn = document.getElementById('take-photo');
+  var stream = null;
+
+  document.getElementById('start-camera').addEventListener('click', async function () {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}});
+      video.srcObject = stream;
+      takeBtn.disabled = false;
+    } catch (e) {
+      alert('Camera access is needed to mark attendance. Please allow the camera and try again.');
+    }
+  });
+
+  takeBtn.addEventListener('click', function () {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    selfieField.value = dataUrl;
+    preview.src = dataUrl;
+    preview.classList.remove('d-none');
+  });
+
+  document.querySelectorAll('#mark-form button[type=submit]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      actionField.value = btn.getAttribute('data-action');
+    });
+  });
+
+  document.getElementById('mark-form').addEventListener('submit', function (e) {
+    if (!selfieField.value) {
+      e.preventDefault();
+      alert('Please start the camera and take a live selfie first.');
+    }
+  });
+})();
+</script>
+{% endblock %}
