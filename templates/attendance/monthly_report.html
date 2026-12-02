@@ -5,6 +5,7 @@
   <div class="col-auto"><input type="number" name="year" value="{{ year }}" class="form-control" min="2020" max="2100"></div>
   <div class="col-auto"><input type="number" name="month" value="{{ month }}" class="form-control" min="1" max="12"></div>
   <div class="col-auto"><button class="btn btn-primary" type="submit">Show</button></div>
+  <div class="col-auto"><a class="btn btn-outline-secondary" href="{% url 'attendance:report_csv' %}?year={{ year }}&month={{ month }}">Download CSV</a></div>
 </form>
 <p class="text-muted">Totals: {{ totals.present }} present days, {{ totals.late }} late, {{ totals.total_hours }} hours across {{ totals.employees }} employees.</p>
 <table class="table table-striped">

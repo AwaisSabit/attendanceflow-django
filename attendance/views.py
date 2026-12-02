@@ -133,6 +133,43 @@ def admin_employee_detail(request, user_id):
 
 
 @staff_member_required
+def export_monthly_csv(request):
+    """Download the monthly report as a CSV file."""
+    import csv
+
+    from django.http import HttpResponse
+
+    today = timezone.localdate()
+    try:
+        year = int(request.GET.get("year", today.year))
+        month = int(request.GET.get("month", today.month))
+    except ValueError:
+        year, month = today.year, today.month
+    if not 1 <= month <= 12:
+        month = today.month
+
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = f'attachment; filename="attendflow-{year}-{month:02d}.csv"'
+    writer = csv.writer(response)
+    writer.writerow(["Employee", "Employee ID", "Present days", "Late days", "Absent days", "Total hours", "Overtime hours"])
+    for row in monthly_report(year, month):
+        employee = row["employee"]
+        profile = getattr(employee, "profile", None)
+        writer.writerow(
+            [
+                employee.get_full_name() or employee.username,
+                profile.employee_id if profile else "",
+                row["present"],
+                row["late"],
+                row["absent"],
+                row["total_hours"],
+                row["overtime_hours"],
+            ]
+        )
+    return response
+
+
+@staff_member_required
 def monthly_report_view(request):
     """Monthly report: per-employee present / late / absent / hours / overtime."""
     today = timezone.localdate()
