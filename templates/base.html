@@ -17,6 +17,14 @@
       <ul class="navbar-nav ms-auto">
         {% if user.is_authenticated %}
           <li class="nav-item"><a class="nav-link" href="{% url 'attendance:dashboard' %}">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'attendance:mark' %}">Mark attendance</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'attendance:calendar' %}">Calendar</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'attendance:my_leave' %}">Leave</a></li>
+          {% if user.is_staff %}
+          <li class="nav-item"><a class="nav-link" href="{% url 'attendance:admin_dashboard' %}">Admin</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'attendance:monthly_report' %}">Report</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'attendance:audit_log' %}">Audit log</a></li>
+          {% endif %}
           <li class="nav-item"><a class="nav-link" href="{% url 'accounts:logout' %}">Logout ({{ user.username }})</a></li>
         {% else %}
           <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}">Login</a></li>
