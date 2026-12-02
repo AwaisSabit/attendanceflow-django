@@ -7,8 +7,8 @@ from django.utils import timezone
 
 from .checks import validate_location, validate_wifi
 from .face import validate_selfie_face
-from .forms import MarkAttendanceForm
-from .models import AttendanceRecord
+from .forms import LeaveRequestForm, MarkAttendanceForm
+from .models import AttendanceRecord, LeaveRequest
 from .rules import mark_check_in, mark_check_out
 from .selfie import decode_selfie
 from .services import monthly_report, monthly_summary, monthly_summary_all, record_for_day
@@ -188,3 +188,44 @@ def monthly_report_view(request):
         {"rows": rows, "year": year, "month": month, "totals": totals, "today": today},
     )
 
+
+
+@login_required
+def request_leave(request):
+    """Employee asks for leave: dates plus a reason."""
+    if request.method == "POST":
+        form = LeaveRequestForm(request.POST)
+        if form.is_valid():
+            leave = form.save(commit=False)
+            leave.employee = request.user
+            leave.save()
+            messages.success(request, "Leave request submitted.")
+            return redirect("attendance:my_leave")
+    else:
+        form = LeaveRequestForm()
+    return render(request, "attendance/request_leave.html", {"form": form})
+
+
+@login_required
+def my_leave(request):
+    leaves = LeaveRequest.objects.filter(employee=request.user).order_by("-created_at")
+    return render(request, "attendance/my_leave.html", {"leaves": leaves})
+
+
+@staff_member_required
+def admin_leave_list(request):
+    leaves = LeaveRequest.objects.select_related("employee").order_by("-created_at")
+    return render(request, "attendance/admin_leave.html", {"leaves": leaves})
+
+
+@staff_member_required
+def decide_leave(request, leave_id):
+    """Approve or reject a leave request."""
+    leave = get_object_or_404(LeaveRequest, id=leave_id)
+    decision = request.POST.get("decision")
+    if decision in (LeaveRequest.STATUS_APPROVED, LeaveRequest.STATUS_REJECTED):
+        leave.status = decision
+        leave.decided_by = request.user
+        leave.save()
+        messages.success(request, f"Leave request {decision}.")
+    return redirect("attendance:admin_leave")

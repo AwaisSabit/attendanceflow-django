@@ -72,3 +72,46 @@ class AttendanceRecord(models.Model):
         if self.check_in:
             return "checked in"
         return "absent"
+
+
+class LeaveRequest(models.Model):
+    """An employee asks for days off; an admin approves or rejects."""
+
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_REJECTED = "rejected"
+    STATUS_CHOICES = (
+        (STATUS_PENDING, "Pending"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_REJECTED, "Rejected"),
+    )
+
+    employee = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="leave_requests"
+    )
+    start_date = models.DateField()
+    end_date = models.DateField()
+    reason = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="decided_leave_requests",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.employee.username}: {self.start_date} to {self.end_date} ({self.status})"
+
+    @property
+    def days(self):
+        return (self.end_date - self.start_date).days + 1
+
+    def covers(self, date):
+        return self.start_date <= date <= self.end_date
+

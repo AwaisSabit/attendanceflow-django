@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Leave requests</h2>
+<table class="table table-striped">
+  <thead><tr><th>Employee</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+  <tbody>
+  {% for leave in leaves %}
+    <tr>
+      <td>{{ leave.employee.get_full_name|default:leave.employee.username }}</td>
+      <td>{{ leave.start_date }}</td><td>{{ leave.end_date }}</td><td>{{ leave.days }}</td><td>{{ leave.reason }}</td>
+      <td>{{ leave.get_status_display }}</td>
+      <td>
+        {% if leave.status == "pending" %}
+        <form method="post" action="{% url 'attendance:decide_leave' leave.id %}" class="d-inline">{% csrf_token %}
+          <button class="btn btn-sm btn-success" name="decision" value="approved" type="submit">Approve</button>
+          <button class="btn btn-sm btn-danger" name="decision" value="rejected" type="submit">Reject</button>
+        </form>
+        {% else %}—{% endif %}
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="7">No leave requests.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}
