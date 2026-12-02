@@ -7,8 +7,8 @@ from .checks import validate_location, validate_wifi
 from .face import validate_selfie_face
 from .forms import MarkAttendanceForm
 from .models import AttendanceRecord
+from .rules import mark_check_in, mark_check_out
 from .selfie import decode_selfie
-from .services import is_early_leave, is_late
 
 
 def home(request):
@@ -55,42 +55,26 @@ def mark_attendance(request):
             return render(request, "attendance/mark.html", {"form": form, "record": record})
 
         action = form.cleaned_data["action"]
-        now = timezone.now()
         lat = form.cleaned_data["latitude"]
         lon = form.cleaned_data["longitude"]
 
-        if action == "check_in":
-            if record and record.check_in:
-                messages.error(request, "You have already checked in today.")
-                return redirect("attendance:dashboard")
-            record = record or AttendanceRecord(employee=request.user, date=today)
-            record.check_in = now
-            record.check_in_latitude = lat
-            record.check_in_longitude = lon
-            record.check_in_selfie = selfie_file
-            record.is_late = is_late(now)
-            record.save()
-            messages.success(
-                request,
-                "Checked in at " + now.strftime("%H:%M") + (" — marked late." if record.is_late else "."),
-            )
-        else:
-            if not record or not record.check_in:
-                messages.error(request, "You need to check in before you can check out.")
-                return redirect("attendance:dashboard")
-            if record.check_out:
-                messages.error(request, "You have already checked out today.")
-                return redirect("attendance:dashboard")
-            record.check_out = now
-            record.check_out_latitude = lat
-            record.check_out_longitude = lon
-            record.check_out_selfie = selfie_file
-            record.early_leave = is_early_leave(now)
-            record.save()
-            messages.success(
-                request,
-                "Checked out at " + now.strftime("%H:%M") + (" — marked as early leave." if record.early_leave else "."),
-            )
+        try:
+            if action == "check_in":
+                record = mark_check_in(request.user, lat, lon, selfie_file)
+                messages.success(
+                    request,
+                    "Checked in at " + record.check_in.strftime("%H:%M")
+                    + (" — marked late." if record.is_late else "."),
+                )
+            else:
+                record = mark_check_out(request.user, lat, lon, selfie_file)
+                messages.success(
+                    request,
+                    "Checked out at " + record.check_out.strftime("%H:%M")
+                    + (" — marked as early leave." if record.early_leave else "."),
+                )
+        except ValueError as exc:
+            messages.error(request, str(exc))
         return redirect("attendance:dashboard")
 
     form = MarkAttendanceForm(initial={"action": "check_in"})
