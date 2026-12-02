@@ -99,6 +99,30 @@ def monthly_summary_all(year, month):
     }
 
 
+def monthly_report(year, month):
+    """One row per employee for the month: days, hours and overtime."""
+    from django.contrib.auth.models import User
+
+    rows = []
+    for employee in User.objects.filter(is_active=True, is_staff=False).order_by("username"):
+        summary = monthly_summary(employee, year, month)
+        records = AttendanceRecord.objects.filter(
+            employee=employee, date__year=year, date__month=month
+        )
+        overtime = sum(r.overtime for r in records)
+        rows.append(
+            {
+                "employee": employee,
+                "present": summary["present"],
+                "late": summary["late"],
+                "absent": summary["absent"],
+                "total_hours": summary["total_hours"],
+                "overtime_hours": round(overtime, 2),
+            }
+        )
+    return rows
+
+
 
 def _parse_hhmm(value):
     hours, minutes = value.split(":")

@@ -11,7 +11,7 @@ from .forms import MarkAttendanceForm
 from .models import AttendanceRecord
 from .rules import mark_check_in, mark_check_out
 from .selfie import decode_selfie
-from .services import monthly_summary, monthly_summary_all, record_for_day
+from .services import monthly_report, monthly_summary, monthly_summary_all, record_for_day
 
 
 def home(request):
@@ -129,5 +129,25 @@ def admin_employee_detail(request, user_id):
         request,
         "attendance/admin_employee_detail.html",
         {"employee": employee, "record": record, "history": history, "summary": summary, "today": today},
+    )
+
+
+@staff_member_required
+def monthly_report_view(request):
+    """Monthly report: per-employee present / late / absent / hours / overtime."""
+    today = timezone.localdate()
+    try:
+        year = int(request.GET.get("year", today.year))
+        month = int(request.GET.get("month", today.month))
+    except ValueError:
+        year, month = today.year, today.month
+    if not 1 <= month <= 12:
+        month = today.month
+    rows = monthly_report(year, month)
+    totals = monthly_summary_all(year, month)
+    return render(
+        request,
+        "attendance/monthly_report.html",
+        {"rows": rows, "year": year, "month": month, "totals": totals, "today": today},
     )
 

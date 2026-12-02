@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Monthly report — {{ month }}/{{ year }}</h2>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-auto"><input type="number" name="year" value="{{ year }}" class="form-control" min="2020" max="2100"></div>
+  <div class="col-auto"><input type="number" name="month" value="{{ month }}" class="form-control" min="1" max="12"></div>
+  <div class="col-auto"><button class="btn btn-primary" type="submit">Show</button></div>
+</form>
+<p class="text-muted">Totals: {{ totals.present }} present days, {{ totals.late }} late, {{ totals.total_hours }} hours across {{ totals.employees }} employees.</p>
+<table class="table table-striped">
+  <thead><tr><th>Employee</th><th>Present</th><th>Late</th><th>Absent</th><th>Total hours</th><th>Overtime</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td><a href="{% url 'attendance:admin_employee' row.employee.id %}">{{ row.employee.get_full_name|default:row.employee.username }}</a></td>
+      <td>{{ row.present }}</td>
+      <td>{{ row.late }}</td>
+      <td>{{ row.absent }}</td>
+      <td>{{ row.total_hours }}</td>
+      <td>{{ row.overtime_hours }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="6">No employees yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p><a href="{% url 'attendance:admin_dashboard' %}">Back to admin dashboard</a></p>
+{% endblock %}
