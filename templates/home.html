@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}AttendFlow — Company Attendance{% endblock %}
+{% block content %}
+<div class="p-5 mb-4 bg-light rounded-3">
+  <h1 class="display-5 fw-bold">AttendFlow</h1>
+  <p class="lead">Company attendance that only works when you are actually at the office — on the company WiFi, inside the office geofence, with a live selfie.</p>
+  {% if user.is_authenticated %}
+    <a class="btn btn-primary btn-lg" href="{% url 'attendance:dashboard' %}">Go to my dashboard</a>
+  {% else %}
+    <a class="btn btn-primary btn-lg" href="{% url 'accounts:login' %}">Login</a>
+    <a class="btn btn-outline-secondary btn-lg" href="{% url 'accounts:register' %}">Register</a>
+  {% endif %}
+</div>
+<div class="row">
+  <div class="col-md-4"><h5>Company WiFi only</h5><p>Attendance can only be marked from the office network.</p></div>
+  <div class="col-md-4"><h5>Office geofence</h5><p>Your phone's GPS must be inside the office radius.</p></div>
+  <div class="col-md-4"><h5>Live selfie</h5><p>A camera selfie is checked for a visible face before check-in.</p></div>
+</div>
+{% endblock %}
