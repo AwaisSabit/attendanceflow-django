@@ -18,4 +18,7 @@ urlpatterns = [
     path("calendar/", views.office_calendar, name="calendar"),
     path("holidays/", views.manage_holidays, name="manage_holidays"),
     path("audit-log/", views.audit_log, name="audit_log"),
+    path("admin/employees/", views.admin_employees, name="admin_employees"),
+    path("admin/employees/<int:user_id>/edit/", views.admin_employee_edit, name="admin_employee_edit"),
+    path("admin/settings/", views.admin_settings, name="admin_settings"),
 ]

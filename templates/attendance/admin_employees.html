@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Employees</h2>
+<table class="table table-striped">
+  <thead><tr><th>ID</th><th>Name</th><th>Username</th><th>Department</th><th>Job title</th><th>Active</th><th></th></tr></thead>
+  <tbody>
+  {% for p in profiles %}
+    <tr>
+      <td>{{ p.employee_id }}</td>
+      <td>{{ p.user.get_full_name|default:p.user.username }}</td>
+      <td>{{ p.user.username }}</td>
+      <td>{{ p.department|default:"—" }}</td>
+      <td>{{ p.job_title|default:"—" }}</td>
+      <td>{% if p.is_active_employee %}Yes{% else %}No{% endif %}</td>
+      <td><a href="{% url 'attendance:admin_employee_edit' p.user.id %}">Edit</a> · <a href="{% url 'attendance:admin_employee' p.user.id %}">Detail</a></td>
+    </tr>
+  {% empty %}<tr><td colspan="7">No employees yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

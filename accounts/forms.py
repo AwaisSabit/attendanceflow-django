@@ -31,3 +31,11 @@ class EmployeeRegistrationForm(UserCreationForm):
                 photo=self.cleaned_data.get("photo"),
             )
         return user
+
+
+class EmployeeEditForm(forms.ModelForm):
+    """Admin edit form for an employee profile."""
+
+    class Meta:
+        model = EmployeeProfile
+        fields = ("employee_id", "department", "job_title", "phone", "photo", "date_joined", "is_active_employee")

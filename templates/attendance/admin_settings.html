@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Attendance settings</h2>
+<p class="text-muted">These settings come from environment variables. Change them in the server's <code>.env</code> file and restart the app — they are not stored in the database.</p>
+<table class="table">
+  <tr><th>Company WiFi networks</th><td>{{ networks|join:", " }}</td></tr>
+  <tr><th>Office latitude</th><td>{{ office_lat }}</td></tr>
+  <tr><th>Office longitude</th><td>{{ office_lon }}</td></tr>
+  <tr><th>Geofence radius</th><td>{{ geofence }} metres</td></tr>
+  <tr><th>Office hours</th><td>{{ office_start }} – {{ office_end }}</td></tr>
+  <tr><th>Late grace period</th><td>{{ grace }} minutes</td></tr>
+</table>
+<p class="text-muted">Important: the default network <code>192.168.1.0/24</code> is only an example. Set <code>ATTENDFLOW_NETWORKS</code> to the real office range, or anyone on a home network with the same range could mark attendance.</p>
+{% endblock %}

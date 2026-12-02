@@ -341,3 +341,52 @@ def audit_log(request):
     """Every mark attempt, newest first, with denials and reasons."""
     attempts = AttendanceAttempt.objects.select_related("employee").order_by("-attempted_at")[:200]
     return render(request, "attendance/audit_log.html", {"attempts": attempts})
+
+
+@staff_member_required
+def admin_employees(request):
+    """Admin page: every employee with department, status and profile link."""
+    from accounts.models import EmployeeProfile
+
+    profiles = EmployeeProfile.objects.select_related("user", "department").order_by("employee_id")
+    return render(request, "attendance/admin_employees.html", {"profiles": profiles})
+
+
+@staff_member_required
+def admin_employee_edit(request, user_id):
+    """Admin edits one employee's profile."""
+    from accounts.forms import EmployeeEditForm
+    from accounts.models import EmployeeProfile
+
+    profile = get_object_or_404(EmployeeProfile, user_id=user_id)
+    if request.method == "POST":
+        form = EmployeeEditForm(request.POST, request.FILES, instance=profile)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Employee updated.")
+            return redirect("attendance:admin_employees")
+    else:
+        form = EmployeeEditForm(instance=profile)
+    return render(
+        request, "attendance/admin_employee_edit.html", {"form": form, "profile": profile}
+    )
+
+
+@staff_member_required
+def admin_settings(request):
+    """Read-only view of the attendance settings (they come from env vars)."""
+    from django.conf import settings
+
+    return render(
+        request,
+        "attendance/admin_settings.html",
+        {
+            "networks": settings.COMPANY_NETWORKS,
+            "office_lat": settings.OFFICE_LAT,
+            "office_lon": settings.OFFICE_LON,
+            "geofence": settings.GEOFENCE_METERS,
+            "office_start": settings.OFFICE_START,
+            "office_end": settings.OFFICE_END,
+            "grace": settings.LATE_GRACE_MINUTES,
+        },
+    )
